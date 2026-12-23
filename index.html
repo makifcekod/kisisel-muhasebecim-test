@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kişisel Muhasebecim - Test Kullanıcısı Ol</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background: linear-gradient(135deg, #e8f5e9, #e3f2fd); color: #1f2937; padding: 20px;
+    }
+    .card {
+      background: #fff; max-width: 440px; width: 100%; border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.08); padding: 32px 28px;
+    }
+    .icon { font-size: 44px; text-align: center; }
+    h1 { font-size: 22px; text-align: center; margin: 8px 0 6px; }
+    p.lead { text-align: center; color: #6b7280; margin: 0 0 22px; line-height: 1.5; }
+    label { font-size: 14px; font-weight: 600; display: block; margin-bottom: 6px; }
+    input[type=email] {
+      width: 100%; padding: 13px 14px; font-size: 16px; border: 1.5px solid #d1d5db;
+      border-radius: 10px; outline: none; transition: border-color .15s;
+    }
+    input[type=email]:focus { border-color: #01875f; }
+    .hint { font-size: 12px; color: #9ca3af; margin-top: 6px; }
+    .consent { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; font-weight: 400; color: #4b5563; margin: 16px 0; }
+    .consent input { margin-top: 3px; }
+    button {
+      width: 100%; padding: 14px; font-size: 16px; font-weight: 600; color: #fff;
+      background: #01875f; border: 0; border-radius: 10px; cursor: pointer; transition: background .15s;
+    }
+    button:hover { background: #016d4d; }
+    button:disabled { background: #9ca3af; cursor: wait; }
+    .msg { margin-top: 16px; padding: 12px 14px; border-radius: 10px; font-size: 14px; line-height: 1.5; display: none; }
+    .msg.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .msg.err { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    ol { padding-left: 20px; margin: 22px 0 0; color: #4b5563; font-size: 14px; line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">📱</div>
+    <h1>Test Kullanıcısı Ol</h1>
+    <p class="lead"><b>Kişisel Muhasebecim</b> uygulamasını herkesten önce dene! Gmail adresini yaz, seni test listesine ekleyip katılım linkini e-postana gönderelim.</p>
+
+    <form id="form" novalidate>
+      <label for="email">Gmail adresin</label>
+      <input type="email" id="email" placeholder="ornek@gmail.com" autocomplete="email" required>
+      <div class="hint">Telefonundaki Play Store'da kullandığın Google hesabı olmalı.</div>
+
+      <label class="consent">
+        <input type="checkbox" id="consent" required>
+        <span>Uygulamayı 14 gün boyunca telefonumda tutmayı ve arada bir kullanmayı kabul ediyorum.</span>
+      </label>
+
+      <button type="submit" id="btn">Kayıt Ol</button>
+    </form>
+
+    <div id="msg" class="msg"></div>
+
+    <ol>
+      <li>Gmail adresini yaz, seni test listesine ekleyelim.</li>
+      <li>Genelde 1 saat içinde gelen e-postadaki <b>Test kullanıcısı ol</b> linkine tıkla.</li>
+      <li>Uygulamayı Play Store'dan indir ve 14 gün silme.</li>
+    </ol>
+  </div>
+
+  <script>
+    // Kayıtları alan Google Apps Script adresi
+    const API = 'https://script.google.com/macros/s/AKfycbwY0xv1yfBE2AuKLaNtK_T1mCfbghfbjdazUmZL7iYE5w5DfeyCBu_N_cq-PO9wVU6eIw/exec';
+
+    const form = document.getElementById('form');
+    const btn = document.getElementById('btn');
+    const msg = document.getElementById('msg');
+
+    function show(type, text) {
+      msg.className = 'msg ' + type;
+      msg.textContent = text;
+    }
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const consent = document.getElementById('consent').checked;
+
+      if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(email)) return show('err', 'Lütfen geçerli bir e-posta adresi gir.');
+      if (!consent) return show('err', 'Devam etmek için onay kutusunu işaretle.');
+
+      btn.disabled = true;
+      btn.textContent = 'Kaydediliyor...';
+      try {
+        // credentials: 'omit' -> tarayıcıdaki Google oturumları gönderilmez,
+        // böylece "birden fazla hesap" hatası oluşmaz
+        const res = await fetch(API + '?action=register&email=' + encodeURIComponent(email), { credentials: 'omit' });
+        const data = await res.json();
+        if (data.ok) { show('ok', data.message); form.reset(); }
+        else show('err', data.error || 'Bir hata oluştu, lütfen tekrar dene.');
+      } catch (err) {
+        show('err', 'Bağlantı hatası. İnternetini kontrol edip tekrar dene.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Kayıt Ol';
+      }
+    });
+  </script>
+</body>
+</html>
